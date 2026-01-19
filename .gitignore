@@ -1,0 +1,91 @@
+# =========================================================
+# macOS
+# =========================================================
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+
+# =========================================================
+# Xcode
+# =========================================================
+## User settings
+xcuserdata/
+*.xcuserstate
+
+## Build / derived data
+DerivedData/
+build/
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+## Xcode playgrounds
+timeline.xctimeline
+playground.xcworkspace
+
+## SwiftUI previews
+*.xcpreview
+
+# =========================================================
+# Swift Package Manager (SPM)
+# =========================================================
+.build/
+Packages/
+Package.pins
+Package.resolved
+
+# If you want to keep Package.resolved for app projects, remove the above line:
+# Package.resolved
+
+# =========================================================
+# CocoaPods
+# =========================================================
+Pods/
+# If you want to commit Pods/ (not recommended), remove the above line.
+
+# =========================================================
+# Carthage
+# =========================================================
+Carthage/Build/
+
+# =========================================================
+# Accio (if used)
+# =========================================================
+Dependencies/
+.accio/
+
+# =========================================================
+# fastlane
+# =========================================================
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output/
+
+# =========================================================
+# Code Injection / tools
+# =========================================================
+iOSInjectionProject/
+injectiond.log
+
+# =========================================================
+# Debug logs / misc
+# =========================================================
+*.log
+*.tmp
+
+# =========================================================
+# Secrets / local config (IMPORTANT)
+# =========================================================
+*.env
+.env
+GoogleService-Info.plist
+Secrets.plist
+
+# =========================================================
+# SwiftLint / other tools cache
+# =========================================================
+.swiftlint.yml.bak
+.swiftlint_cache/
