@@ -40,6 +40,10 @@ class ViewController: UIViewController, UINavigationControllerDelegate {
   // Image counter.
   var currentImage = 0
 
+  // MARK: - Pose Logging
+  private var poseLogFrameIdx: Int = 0
+  private let iso8601 = ISO8601DateFormatter()
+
   /// Initialized when one of the pose detector rows are chosen. Reset to `nil` when neither are.
   private var poseDetector: PoseDetector? = nil
 
@@ -661,6 +665,81 @@ extension ViewController: UIImagePickerControllerDelegate {
 
 /// Extension of ViewController for On-Device detection.
 extension ViewController {
+  private func poseLandmarkTypeString(_ type: PoseLandmarkType) -> String {
+    // Keep names stable for downstream analysis.
+    switch type {
+    case .nose: return "nose"
+    case .leftEyeInner: return "leftEyeInner"
+    case .leftEye: return "leftEye"
+    case .leftEyeOuter: return "leftEyeOuter"
+    case .rightEyeInner: return "rightEyeInner"
+    case .rightEye: return "rightEye"
+    case .rightEyeOuter: return "rightEyeOuter"
+    case .leftEar: return "leftEar"
+    case .rightEar: return "rightEar"
+
+    case .leftShoulder: return "leftShoulder"
+    case .rightShoulder: return "rightShoulder"
+    case .leftElbow: return "leftElbow"
+    case .rightElbow: return "rightElbow"
+    case .leftWrist: return "leftWrist"
+    case .rightWrist: return "rightWrist"
+    case .rightThumb: return "rightThumb"
+
+    case .leftHip: return "leftHip"
+    case .rightHip: return "rightHip"
+    case .leftKnee: return "leftKnee"
+    case .rightKnee: return "rightKnee"
+    case .leftAnkle: return "leftAnkle"
+    case .rightAnkle: return "rightAnkle"
+
+    case .leftHeel: return "leftHeel"
+    case .rightHeel: return "rightHeel"
+
+    default:
+      // Fallback for any new/unknown enum cases.
+      return "\(type)"
+    }
+  }
+
+  @IBAction func exportPoseJSONL(_ sender: Any) {
+      JSONLLogger.shared.flushSync()
+      let url = JSONLLogger.shared.currentFileURL()
+      let vc = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+      vc.popoverPresentationController?.sourceView = self.view
+      present(vc, animated: true)
+  }
+    
+  private func logPoseToJSONL(pose: Pose, poseIndex: Int, image: UIImage) {
+    poseLogFrameIdx += 1
+
+    let tsMs = Int64(Date().timeIntervalSince1970 * 1000)
+    let imageW = Int(image.size.width)
+    let imageH = Int(image.size.height)
+
+    let landmarksPayload: [[String: Any]] = pose.landmarks.map { lm in
+      let p = lm.position
+      return [
+        "type": poseLandmarkTypeString(lm.type),
+        "x": Double(p.x),
+        "y": Double(p.y),
+        "z": Double(p.z),
+        "inFrameLikelihood": Double(lm.inFrameLikelihood)
+      ]
+    }
+
+    JSONLLogger.shared.log(
+      event: "pose_landmarks",
+      payload: [
+        "ts_ms": tsMs,
+        "frame_idx": poseLogFrameIdx,
+        "pose_idx": poseIndex,
+        "image_w": imageW,
+        "image_h": imageH,
+        "landmarks": landmarksPayload
+      ]
+    )
+  }
 
   // MARK: - Vision On-Device Detection
 
@@ -820,7 +899,9 @@ extension ViewController {
         let transform = self.transformMatrix()
 
         // Pose detected. Currently, only single person detection is supported.
-        poses.forEach { pose in
+        poses.enumerated().forEach { (idx, pose) in
+          // Log pose landmarks to JSONL (one line per detected pose)
+          self.logPoseToJSONL(pose: pose, poseIndex: idx, image: image)
           let poseOverlayView = UIUtilities.createPoseOverlayView(
             forPose: pose,
             inViewWithBounds: self.annotationOverlayView.bounds,
@@ -1101,6 +1182,21 @@ extension ViewController {
   }
 }
 
+// Save JSONL log
+func poseToLandmarksArray(_ pose: Pose, likelihoodThreshold: Float? = nil) -> [[String: Any]] {
+    return pose.landmarks.compactMap { lm in
+        // 需要的話可加門檻過濾（官方也示範會用 likelihood 判斷）。 :contentReference[oaicite:4]{index=4}
+        if let th = likelihoodThreshold, lm.inFrameLikelihood < th { return nil }
+
+        let p = lm.position  // 3D point in image space
+        return [
+            "type": poseLandmarkTypeName(lm.type),
+            "position": ["x": p.x, "y": p.y, "z": p.z],
+            "inFrameLikelihood": lm.inFrameLikelihood
+        ]
+    }
+}
+
 // MARK: - Enums
 
 private enum DetectorPickerRow: Int {
@@ -1178,10 +1274,7 @@ private enum DetectorPickerRow: Int {
 
 private enum Constants {
   static let images = [
-    "grace_hopper.jpg", "image_has_text.jpg", "chinese_sparse.png", "chinese.png",
-    "devanagari_sparse.png", "devanagari.png", "japanese_sparse.png", "japanese.png",
-    "korean_sparse.png", "korean.png", "barcode_128.png", "qr_code.jpg", "beach.jpg", "liberty.jpg",
-    "bird.jpg",
+    "techriddy.jpg"
   ]
 
   static let detectionNoResultsMessage = "No results returned."

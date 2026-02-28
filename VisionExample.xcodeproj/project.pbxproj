@@ -56,6 +56,11 @@
 		A4F8929C243BB4BF00B58767 /* bird.jpg in Resources */ = {isa = PBXBuildFile; fileRef = A4F89298243BB4BF00B58767 /* bird.jpg */; };
 		BB287B3920729CE90069707A /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB287B3820729CE90069707A /* AppDelegate.swift */; };
 		BB287B3E20729CE90069707A /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = BB287B3C20729CE90069707A /* Main.storyboard */; };
+		DED054052F521D1900077B68 /* JSONLLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = DED054042F521D0C00077B68 /* JSONLLogger.swift */; };
+		DED054072F521EF900077B68 /* PoseJSONLWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = DED054062F521EF000077B68 /* PoseJSONLWriter.swift */; };
+		DED054092F52462D00077B68 /* PoseLoggingUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = DED054082F52462000077B68 /* PoseLoggingUtils.swift */; };
+		DEFDFD042F2E75B9002785B6 /* techridy.jpg in Resources */ = {isa = PBXBuildFile; fileRef = DEFDFD032F2E75B9002785B6 /* techridy.jpg */; };
+		DEFDFD052F2E75B9002785B6 /* techridy.jpg in Resources */ = {isa = PBXBuildFile; fileRef = DEFDFD032F2E75B9002785B6 /* techridy.jpg */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -102,6 +107,10 @@
 		BB287B3D20729CE90069707A /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		BB287B4420729CE90069707A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		C80C96B29380236DCCD865EA /* Pods_VisionExampleObjC.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_VisionExampleObjC.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		DED054042F521D0C00077B68 /* JSONLLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONLLogger.swift; sourceTree = "<group>"; };
+		DED054062F521EF000077B68 /* PoseJSONLWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoseJSONLWriter.swift; sourceTree = "<group>"; };
+		DED054082F52462000077B68 /* PoseLoggingUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoseLoggingUtils.swift; sourceTree = "<group>"; };
+		DEFDFD032F2E75B9002785B6 /* techridy.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = techridy.jpg; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -139,6 +148,7 @@
 				7202DC6620D0C1A300034C35 /* barcode_128.png */,
 				7202DC6720D0C1A300034C35 /* beach.jpg */,
 				A4F89298243BB4BF00B58767 /* bird.jpg */,
+				DEFDFD032F2E75B9002785B6 /* techridy.jpg */,
 				A4F89297243BB4BE00B58767 /* bird.tflite */,
 				7202DC6520D0C1A300034C35 /* image_has_text.jpg */,
 				7202DC6420D0C1A300034C35 /* qr_code.jpg */,
@@ -190,7 +200,10 @@
 		BB287B3720729CE90069707A /* VisionExample */ = {
 			isa = PBXGroup;
 			children = (
+				DED054082F52462000077B68 /* PoseLoggingUtils.swift */,
+				DED054042F521D0C00077B68 /* JSONLLogger.swift */,
 				BB287B3820729CE90069707A /* AppDelegate.swift */,
+				DED054062F521EF000077B68 /* PoseJSONLWriter.swift */,
 				10224B572087E43100A77316 /* ViewController.swift */,
 				10224B5B2087E49F00A77316 /* MLKitExtensions.swift */,
 				1001E6F620CEE0DD00445CB3 /* UIUtilities.swift */,
@@ -326,6 +339,7 @@
 				10E1152720F3E0960013E4A4 /* barcode_128.png in Resources */,
 				10E1152820F3E0990013E4A4 /* beach.jpg in Resources */,
 				10E1152620F3E0930013E4A4 /* grace_hopper.jpg in Resources */,
+				DEFDFD052F2E75B9002785B6 /* techridy.jpg in Resources */,
 				10E1152920F3E09C0013E4A4 /* image_has_text.jpg in Resources */,
 				1BB7EC7726AB69660082BEE8 /* devanagari_sparse.png in Resources */,
 				A4F8929C243BB4BF00B58767 /* bird.jpg in Resources */,
@@ -351,6 +365,7 @@
 				7202DC6920D0C1A300034C35 /* qr_code.jpg in Resources */,
 				7202DC6B20D0C1A300034C35 /* barcode_128.png in Resources */,
 				7202DC6A20D0C1A300034C35 /* image_has_text.jpg in Resources */,
+				DEFDFD042F2E75B9002785B6 /* techridy.jpg in Resources */,
 				BB287B3E20729CE90069707A /* Main.storyboard in Resources */,
 				1BB7EC7626AB69660082BEE8 /* devanagari_sparse.png in Resources */,
 				A4F8929B243BB4BF00B58767 /* bird.jpg in Resources */,
@@ -578,8 +593,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DED054092F52462D00077B68 /* PoseLoggingUtils.swift in Sources */,
 				10224B582087E43100A77316 /* ViewController.swift in Sources */,
 				1001E6F920CF021E00445CB3 /* CameraViewController.swift in Sources */,
+				DED054072F521EF900077B68 /* PoseJSONLWriter.swift in Sources */,
+				DED054052F521D1900077B68 /* JSONLLogger.swift in Sources */,
 				BB287B3920729CE90069707A /* AppDelegate.swift in Sources */,
 				4ADD356323BAC29A001277A7 /* MLKitExtensions.swift in Sources */,
 				1001E6F720CEE0DD00445CB3 /* UIUtilities.swift in Sources */,
@@ -754,6 +772,7 @@
 				DEVELOPMENT_TEAM = 86K6D79ZUH;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = "$(SRCROOT)/VisionExample/Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = com.shh.VisionExample;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -774,6 +793,7 @@
 				DEVELOPMENT_TEAM = 86K6D79ZUH;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = "$(SRCROOT)/VisionExample/Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = com.shh.VisionExample;
 				PRODUCT_NAME = "$(TARGET_NAME)";

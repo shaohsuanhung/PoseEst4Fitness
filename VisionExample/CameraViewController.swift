@@ -79,9 +79,56 @@ class CameraViewController: UIViewController {
   private var lastDetector: Detector?
 
   // MARK: - IBOutlets
-
   @IBOutlet private weak var cameraView: UIView!
 
+    
+    
+  // MARK: - Pose JSONL Logging
+  private var poseLogFrameIdx: Int64 = 0
+  ///建議先用 3 或 5，避免每幀寫檔造成 I/O 壓力；想每幀都記就改成 1
+  private let logEveryNFrames: Int64 = 5
+  private func poseLandmarkTypeString(_ type: PoseLandmarkType) -> String {
+        // 避免不同 ML Kit 版本 enum case 名稱差異造成編譯問題：用描述字串最穩
+        let s = String(describing: type)
+        return s.split(separator: ".").last.map(String.init) ?? s
+      }
+
+      private func logPosesToJSONL(
+        poses: [Pose],
+        tsMs: Int64,
+        imageW: Int,
+        imageH: Int,
+        orientation: UIImage.Orientation
+      ) {
+        poseLogFrameIdx += 1
+        if logEveryNFrames > 1, (poseLogFrameIdx % logEveryNFrames != 0) { return }
+
+        // 目前 ML Kit iOS 多為 single person，但這裡仍用 enumerate 以防未來支援多人
+        for (poseIdx, pose) in poses.enumerated() {
+          let landmarksPayload: [[String: Any]] = pose.landmarks.map { lm in
+            let p = lm.position
+            return [
+              "type": poseLandmarkTypeString(lm.type),
+              "position": ["x": Double(p.x), "y": Double(p.y), "z": Double(p.z)],
+              "inFrameLikelihood": Double(lm.inFrameLikelihood)
+            ]
+          }
+
+          JSONLLogger.shared.log(
+            event: "pose_landmarks",
+            payload: [
+              "ts_ms": tsMs,
+              "frame_idx": poseLogFrameIdx,
+              "pose_idx": poseIdx,
+              "image_w": imageW,
+              "image_h": imageH,
+              "camera": isUsingFrontCamera ? "front" : "back",
+              "orientation": String(describing: orientation),
+              "landmarks": landmarksPayload
+            ]
+          )
+        }
+      }
   // MARK: - UIViewController
 
   override func viewDidLoad() {
@@ -102,7 +149,7 @@ class CameraViewController: UIViewController {
 
   override func viewDidDisappear(_ animated: Bool) {
     super.viewDidDisappear(animated)
-
+    JSONLLogger.shared.flushSync()
     stopSession()
   }
 
@@ -232,48 +279,97 @@ class CameraViewController: UIViewController {
     }
   }
 
-  private func detectPose(in image: MLImage, width: CGFloat, height: CGFloat) {
-    if let poseDetector = self.poseDetector {
-      var poses: [Pose] = []
-      var detectionError: Error?
-      do {
-        poses = try poseDetector.results(in: image)
-      } catch let error {
-        detectionError = error
-      }
-      weak var weakSelf = self
-      DispatchQueue.main.sync {
-        guard let strongSelf = weakSelf else {
-          print("Self is nil!")
-          return
-        }
-        strongSelf.updatePreviewOverlayViewWithLastFrame()
-        if let detectionError = detectionError {
-          print("Failed to detect poses with error: \(detectionError.localizedDescription).")
-          return
-        }
-        guard !poses.isEmpty else {
-          print("Pose detector returned no results.")
-          return
-        }
+  private func detectPose(in image: MLImage, width: CGFloat, height: CGFloat, sampleBuffer: CMSampleBuffer, orientation: UIImage.Orientation){
+        if let poseDetector = self.poseDetector {
+          var poses: [Pose] = []
+          var detectionError: Error?
+          do {
+            poses = try poseDetector.results(in: image)
+          } catch let error {
+            detectionError = error
+          }
 
-        // Pose detected. Currently, only single person detection is supported.
-        poses.forEach { pose in
-          let poseOverlayView = UIUtilities.createPoseOverlayView(
-            forPose: pose,
-            inViewWithBounds: strongSelf.annotationOverlayView.bounds,
-            lineWidth: Constant.lineWidth,
-            dotRadius: Constant.smallDotRadius,
-            positionTransformationClosure: { (position) -> CGPoint in
-              return strongSelf.normalizedPoint(
-                fromVisionPoint: position, width: width, height: height)
+          if let detectionError = detectionError {
+            print("Failed to detect poses with error: \(detectionError.localizedDescription).")
+            return
+          }
+          guard !poses.isEmpty else {
+            print("Pose detector returned no results.")
+            return
+          }
+
+          // ✅ 先記錄 JSONL（在 video output queue 上做，logger 自己 async 寫檔）
+          let ts = CMSampleBufferGetPresentationTimeStamp(sampleBuffer)
+          let tsMs = Int64(ts.seconds * 1000.0)
+          let imageW = Int(width)
+          let imageH = Int(height)
+          logPosesToJSONL(poses: poses, tsMs: tsMs, imageW: imageW, imageH: imageH, orientation: orientation)
+
+          // ✅ 再回主執行緒更新 UI
+          weak var weakSelf = self
+          DispatchQueue.main.sync {
+            guard let strongSelf = weakSelf else { return }
+            strongSelf.updatePreviewOverlayViewWithLastFrame()
+
+            poses.forEach { pose in
+              let poseOverlayView = UIUtilities.createPoseOverlayView(
+                forPose: pose,
+                inViewWithBounds: strongSelf.annotationOverlayView.bounds,
+                lineWidth: Constant.lineWidth,
+                dotRadius: Constant.smallDotRadius,
+                positionTransformationClosure: { (position) -> CGPoint in
+                  return strongSelf.normalizedPoint(
+                    fromVisionPoint: position, width: width, height: height)
+                }
+              )
+              strongSelf.annotationOverlayView.addSubview(poseOverlayView)
             }
-          )
-          strongSelf.annotationOverlayView.addSubview(poseOverlayView)
+          }
         }
       }
-    }
-  }
+    
+//    {
+//    if let poseDetector = self.poseDetector {
+//      var poses: [Pose] = []
+//      var detectionError: Error?
+//      do {
+//        poses = try poseDetector.results(in: image)
+//      } catch let error {
+//        detectionError = error
+//      }
+//      weak var weakSelf = self
+//      DispatchQueue.main.sync {
+//        guard let strongSelf = weakSelf else {
+//          print("Self is nil!")
+//          return
+//        }
+//        strongSelf.updatePreviewOverlayViewWithLastFrame()
+//        if let detectionError = detectionError {
+//          print("Failed to detect poses with error: \(detectionError.localizedDescription).")
+//          return
+//        }
+//        guard !poses.isEmpty else {
+//          print("Pose detector returned no results.")
+//          return
+//        }
+//
+//        // Pose detected. Currently, only single person detection is supported.
+//        poses.forEach { pose in
+//          let poseOverlayView = UIUtilities.createPoseOverlayView(
+//            forPose: pose,
+//            inViewWithBounds: strongSelf.annotationOverlayView.bounds,
+//            lineWidth: Constant.lineWidth,
+//            dotRadius: Constant.smallDotRadius,
+//            positionTransformationClosure: { (position) -> CGPoint in
+//              return strongSelf.normalizedPoint(
+//                fromVisionPoint: position, width: width, height: height)
+//            }
+//          )
+//          strongSelf.annotationOverlayView.addSubview(poseOverlayView)
+//        }
+//      }
+//    }
+//  }
 
   private func detectSegmentationMask(in image: VisionImage, sampleBuffer: CMSampleBuffer) {
     guard let segmenter = self.segmenter else {
@@ -541,7 +637,6 @@ class CameraViewController: UIViewController {
   }
 
   // MARK: - Private
-
   private func setUpCaptureSessionOutput() {
     weak var weakSelf = self
     sessionQueue.async {
@@ -939,6 +1034,8 @@ class CameraViewController: UIViewController {
     }
     view.transform = CGAffineTransform.init(rotationAngle: degree * 3.141592654 / 180)
   }
+    
+    
 }
 
 // MARK: AVCaptureVideoDataOutputSampleBufferDelegate
@@ -1040,7 +1137,7 @@ extension CameraViewController: AVCaptureVideoDataOutputSampleBufferDelegate {
         options: options)
 
     case .pose, .poseAccurate:
-      detectPose(in: inputImage, width: imageWidth, height: imageHeight)
+      detectPose(in: inputImage, width: imageWidth, height: imageHeight, sampleBuffer: sampleBuffer, orientation: orientation)
     case .segmentationSelfie:
       detectSegmentationMask(in: visionImage, sampleBuffer: sampleBuffer)
     }
