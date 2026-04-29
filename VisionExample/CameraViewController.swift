@@ -86,7 +86,7 @@ class CameraViewController: UIViewController {
   // MARK: - Pose JSONL Logging
   private var poseLogFrameIdx: Int64 = 0
   ///建議先用 3 或 5，避免每幀寫檔造成 I/O 壓力；想每幀都記就改成 1
-  private let logEveryNFrames: Int64 = 5
+  private let logEveryNFrames: Int64 = 3
   private func poseLandmarkTypeString(_ type: PoseLandmarkType) -> String {
         // 避免不同 ML Kit 版本 enum case 名稱差異造成編譯問題：用描述字串最穩
         let s = String(describing: type)
