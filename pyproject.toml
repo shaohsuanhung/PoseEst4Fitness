@@ -1,0 +1,14 @@
+[project]
+name = "pose-desktop-gui"
+version = "0.1.0"
+description = "Desktop GUI for importing video and exporting pose landmark detection results."
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "PySide6>=6.7",
+    "opencv-python>=4.9",
+    "mediapipe>=0.10",
+    "numpy>=1.24",
+]
+
+[tool.setuptools]
+packages = ["app"]

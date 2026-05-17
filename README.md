@@ -1,58 +1,173 @@
-# ML Kit Vision Quickstart Sample App
+# Desktop Pose Landmark Detector
 
-## Introduction
+這是一個由你原本的 iOS / ML Kit pose detection 專案改寫而來的桌面版範例。原本 iOS app 的主要流程是：
 
-This ML Kit Vision iOS Quickstart app demonstrates how to use and integrate various vision based ML Kit features into your app.
+1. 從相機 frame 取得影像。
+2. 使用 ML Kit PoseDetector 偵測人體 landmarks。
+3. 將 landmarks 寫成 `pose_landmarks.jsonl`。
+4. 在畫面上疊加 skeleton overlay。
 
-## Feature List
+桌面版改成：
 
-Features that are included in this demo app:
-* [Object Detection](https://developers.google.com/ml-kit/vision/object-detection/ios) - Detect, track, and classify objects in real time and static images
-* [Custom Object Detection (Birds)](https://developers.google.com/ml-kit/vision/object-detection/custom-models/ios) - Detect, track, and classify birds with a custom TensorFlow Lite model
-* [Face Detection](https://developers.google.com/ml-kit/vision/face-detection/ios) - Detect faces in real time and static images
-* [Text Recognition](https://developers.google.com/ml-kit/vision/text-recognition/v2/ios) - Recognize text in real time and static images
-* [Barcode Scanning ](https://developers.google.com/ml-kit/vision/barcode-scanning/ios)- Scan barcodes in real time and static images
-* [Image Labeling](https://developers.google.com/ml-kit/vision/image-labeling/ios) - Label images in real time and static images
-* [Custom Image Labeling (Birds)](https://developers.google.com/ml-kit/vision/image-labeling/custom-models/ios) - Label images of birds with a custom TensorFlow Lite model
-* [Pose Detection](https://developers.google.com/ml-kit/vision/pose-detection/ios) - Detect the position of the human body in real time.
-* [Selfie Segmentation](https://developers.google.com/ml-kit/vision/selfie-segmentation/ios) - Segment people from the background in real time.
+1. 用 GUI 匯入影片。
+2. 使用 MediaPipe Pose 對每一個 video frame 做 pose landmark detection。
+3. 輸出有 skeleton overlay 的影片。
+4. 輸出與原本 iOS logger 相近格式的 JSONL 檔案。
 
-## Getting Started
+---
 
-* Run the sample code on your iOS device or simulator
-* Try extending the code to add new features and functionality
+## 專案結構
 
-## How to use the app
+```text
+pose_desktop_gui/
+├── app/
+│   ├── main.py          # PySide6 GUI
+│   ├── processing.py    # video processing + pose detection 核心
+│   ├── schema.py        # JSONL schema 與 landmark name mapping
+│   └── cli.py           # command-line 版本，方便 batch / HPC 使用
+├── main.py              # GUI entry point
+├── process_video.py     # CLI entry point
+├── requirements.txt
+├── pyproject.toml
+├── run_app.sh
+└── run_app.bat
+```
 
-This app supports two usage scenarios: Live Camera mode and Static Image mode.
+---
 
-### Static Image Scenario
-When the app is first opened, you will begin in Static Image mode. Use the carousel to select a specific API and hit “detect” to exercise the API on the preloaded images. In order to add your own images from the camera roll, select the camera roll icon on the top of the screen.
+## 安裝
 
-### Live Camera Scenario
-This mode uses the camera preview as input instead of static images. In order to enter this mode, select the video camera icon in the top right corner of the screen.
+建議使用 Python 3.10–3.12。建立 virtual environment 後安裝：
 
-## Support
--------
+```bash
+cd pose_desktop_gui
+python -m venv .venv
+source .venv/bin/activate       # macOS / Linux
+# .venv\Scripts\activate        # Windows PowerShell / CMD
+pip install -r requirements.txt
+```
 
-- [Stack Overflow](https://stackoverflow.com/questions/tagged/google-mlkit)
+如果你使用 `uv`：
 
-License
--------
+```bash
+cd pose_desktop_gui
+uv venv --python 3.11
+source .venv/bin/activate       # macOS / Linux
+uv pip install -r requirements.txt
+```
 
-Copyright 2020 Google, Inc.
+---
 
-Licensed to the Apache Software Foundation (ASF) under one or more contributor
-license agreements.  See the NOTICE file distributed with this work for
-additional information regarding copyright ownership.  The ASF licenses this
-file to you under the Apache License, Version 2.0 (the "License"); you may not
-use this file except in compliance with the License.  You may obtain a copy of
-the License at
+## 啟動 GUI
 
-  http://www.apache.org/licenses/LICENSE-2.0
+```bash
+python main.py
+```
 
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
-WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.  See the
-License for the specific language governing permissions and limitations under
-the License.
+或：
+
+```bash
+python -m app.main
+```
+
+操作流程：
+
+1. 按 **Import video** 選擇影片。
+2. 選擇輸出資料夾。
+3. 調整參數：
+   - `JSONL logging`: 每幾個 frame 寫一次 landmarks。`1` 表示每個有偵測到 pose 的 frame 都寫。
+   - `Model complexity`: `0` 較快，`1` 平衡，`2` 較精細但較慢。
+   - `Detection confidence`: pose 偵測門檻。
+   - `Tracking confidence`: 影片追蹤門檻。
+4. 按 **Run landmark detection**。
+
+完成後會輸出：
+
+```text
+<video_name>_landmarked.mp4
+<video_name>_pose_landmarks.jsonl
+```
+
+---
+
+## Command-line 用法
+
+不開 GUI、直接處理影片：
+
+```bash
+python process_video.py /path/to/input_video.mp4 --output-dir outputs --log-every 1
+```
+
+其他參數：
+
+```bash
+python process_video.py input.mp4 \
+  --output-dir outputs \
+  --log-every 1 \
+  --model-complexity 1 \
+  --min-detection-confidence 0.5 \
+  --min-tracking-confidence 0.5
+```
+
+---
+
+## JSONL 輸出格式
+
+每一行是一個 JSON object。格式保留你原本 Swift / ML Kit logger 的主要欄位：
+
+```json
+{
+  "event": "pose_landmarks",
+  "timestamp": "2026-05-17T10:00:00.000Z",
+  "ts_ms": 33,
+  "frame_idx": 2,
+  "pose_idx": 0,
+  "image_w": 1920,
+  "image_h": 1080,
+  "source_video": "/path/to/input.mp4",
+  "landmarks": [
+    {
+      "type": "nose",
+      "x": 950.2,
+      "y": 210.4,
+      "z": -0.18,
+      "position": {"x": 950.2, "y": 210.4, "z": -0.18},
+      "x_norm": 0.495,
+      "y_norm": 0.195,
+      "z_norm": -0.18,
+      "inFrameLikelihood": 0.99,
+      "visibility": 0.99
+    }
+  ]
+}
+```
+
+注意：
+
+- `x`, `y` 是 pixel 座標，方便後處理與畫圖。
+- `x_norm`, `y_norm`, `z_norm` 是 MediaPipe 原始 normalized 值。
+- `inFrameLikelihood` 是為了相容你原本 ML Kit JSONL pipeline；桌面版用 MediaPipe 的 `visibility` 映射到這個欄位。
+- `ts_ms` 是影片時間軸上的 timestamp，不是電腦現在時間。
+
+---
+
+## 與原 iOS 版本的主要差異
+
+| 原本 iOS 版本 | 桌面版 |
+|---|---|
+| UIKit / Storyboard | PySide6 GUI |
+| AVCapture live camera | Import video file |
+| ML Kit PoseDetector | MediaPipe Pose |
+| JSONLLogger.swift | Python JSONL writer |
+| 即時相機 overlay | 輸出 overlay video |
+| iPhone document folder | 使用者指定 output folder |
+
+---
+
+## 後續可擴充方向
+
+1. 加入 batch import，多支影片一次處理。
+2. 加入 frame range，只處理指定時間段。
+3. 輸出 CSV / Parquet，方便 pandas 分析。
+4. 增加多人 pose 模型或切換到 MediaPipe Tasks Pose Landmarker。
+5. 加入角度計算，例如 shoulder / elbow / knee angle，直接輸出 coaching features。
