@@ -5,6 +5,7 @@
 *.mkv
 *.webm
 *.m4v
+*.pyc
 
 # JSON Lines data files
 *.jsonl
