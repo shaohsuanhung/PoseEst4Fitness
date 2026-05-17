@@ -1,4 +1,6 @@
 PySide6>=6.7
 opencv-python>=4.9
-mediapipe>=0.10
-numpy>=1.24
+# This project currently uses the legacy mp.solutions.pose API.
+# Pinning avoids compatibility issues with newer MediaPipe releases.
+mediapipe==0.10.21
+numpy>=1.24,<2

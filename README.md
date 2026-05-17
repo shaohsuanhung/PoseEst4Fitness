@@ -1,3 +1,21 @@
+
+## Install with Conda
+
+```bash
+conda env create -f environment.yml
+conda activate pose-desktop-gui
+python main.py
+```
+
+If you prefer to create the environment manually:
+
+```bash
+conda create -n pose-desktop-gui python=3.11 pip -y
+conda activate pose-desktop-gui
+python -m pip install -r requirements.txt
+python main.py
+```
+
 # Desktop Pose Landmark Detector
 
 這是一個由你原本的 iOS / ML Kit pose detection 專案改寫而來的桌面版範例。原本 iOS app 的主要流程是：
@@ -37,25 +55,12 @@ pose_desktop_gui/
 
 ## 安裝
 
-建議使用 Python 3.10–3.12。建立 virtual environment 後安裝：
-
-```bash
-cd pose_desktop_gui
-python -m venv .venv
-source .venv/bin/activate       # macOS / Linux
-# .venv\Scripts\activate        # Windows PowerShell / CMD
-pip install -r requirements.txt
 ```
+cd Pose4Fitness
 
-如果你使用 `uv`：
-
-```bash
-cd pose_desktop_gui
-uv venv --python 3.11
-source .venv/bin/activate       # macOS / Linux
-uv pip install -r requirements.txt
+conda env create -f environment.yml
+conda activate pose-desktop-gui
 ```
-
 ---
 
 ## 啟動 GUI

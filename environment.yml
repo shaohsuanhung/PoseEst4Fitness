@@ -1,0 +1,12 @@
+name: pose-desktop-gui
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - PySide6>=6.7
+      - opencv-python>=4.9
+      - mediapipe==0.10.21
+      - numpy>=1.24,<2
